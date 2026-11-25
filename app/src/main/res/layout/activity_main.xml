@@ -1,0 +1,118 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:background="#F5F7FB">
+
+<LinearLayout
+android:layout_width="match_parent"
+android:layout_height="wrap_content"
+android:orientation="vertical"
+android:padding="24dp">
+
+<TextView
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:text="DocVault"
+    android:textSize="30sp"
+    android:textStyle="bold"
+    android:textColor="#172B4D"/>
+
+<TextView
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="8dp"
+    android:text="Your documents, organized."
+    android:textSize="15sp"
+    android:textColor="#667085"/>
+
+<TextView
+    android:id="@+id/tvDocumentCount"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="36dp"
+    android:text="0 Documents"
+    android:textSize="24sp"
+    android:textStyle="bold"
+    android:textColor="#172B4D"/>
+
+<TextView
+    android:id="@+id/tvExpiringCount"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="12dp"
+    android:text="0 Expiring Soon"
+    android:textSize="18sp"
+    android:textColor="#D97706"/>
+
+<TextView
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="36dp"
+    android:text="Saved Documents"
+    android:textSize="22sp"
+    android:textStyle="bold"
+    android:textColor="#172B4D"/>
+
+<LinearLayout
+    android:id="@+id/documentsContainer"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="16dp"
+    android:orientation="vertical"/>
+
+<TextView
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="36dp"
+    android:text="Categories"
+    android:textSize="22sp"
+    android:textStyle="bold"
+    android:textColor="#172B4D"/>
+
+<TextView
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="16dp"
+    android:text="Personal"
+    android:textSize="18sp"
+    android:padding="16dp"
+    android:background="#FFFFFF"/>
+
+<TextView
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="10dp"
+    android:text="Education"
+    android:textSize="18sp"
+    android:padding="16dp"
+    android:background="#FFFFFF"/>
+
+<TextView
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="10dp"
+    android:text="Vehicle"
+    android:textSize="18sp"
+    android:padding="16dp"
+    android:background="#FFFFFF"/>
+
+<TextView
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="10dp"
+    android:text="Business"
+    android:textSize="18sp"
+    android:padding="16dp"
+    android:background="#FFFFFF"/>
+
+<Button
+    android:id="@+id/btnAddDocument"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="32dp"
+    android:text="Add Document"
+    android:textAllCaps="false"/>
+
+</LinearLayout>
+    </ScrollView>
