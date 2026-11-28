@@ -7,6 +7,9 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.Spinner;
+import android.widget.ArrayAdapter;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -19,11 +22,14 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import android.text.Editable;
+import android.text.TextWatcher;
 
 public class MainActivity extends AppCompatActivity {
 
     private TextView tvDocumentCount, tvExpiringCount;
     private LinearLayout documentsContainer;
+    private String selectedCategory = "All categories";
     private final ExecutorService databaseExecutor = Executors.newSingleThreadExecutor();
 
     @Override
@@ -34,12 +40,20 @@ public class MainActivity extends AppCompatActivity {
         tvDocumentCount = findViewById(R.id.tvDocumentCount);
         tvExpiringCount = findViewById(R.id.tvExpiringCount);
         documentsContainer = findViewById(R.id.documentsContainer);
+        EditText search = findViewById(R.id.etSearch);
+        Spinner filter = findViewById(R.id.spinnerFilterCategory);
+        String[] categories = {"All categories", "Personal", "Education", "Vehicle", "Business", "Financial", "Other"};
+        filter.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, categories));
+        filter.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() { public void onNothingSelected(android.widget.AdapterView<?> p) {} public void onItemSelected(android.widget.AdapterView<?> p, android.view.View v, int pos, long id) { selectedCategory = categories[pos]; loadDocuments(search.getText().toString()); } });
+        search.addTextChangedListener(new TextWatcher() { public void beforeTextChanged(CharSequence s,int st,int c,int a){} public void onTextChanged(CharSequence s,int st,int b,int c){ loadDocuments(s.toString()); } public void afterTextChanged(Editable e){} });
 
         Button btnAddDocument = findViewById(R.id.btnAddDocument);
+        Button btnTrash = findViewById(R.id.btnTrash);
         btnAddDocument.setOnClickListener(v -> {
             Intent intent = new Intent(MainActivity.this, AddDocumentActivity.class);
             startActivity(intent);
         });
+        btnTrash.setOnClickListener(v -> startActivity(new Intent(this, TrashActivity.class)));
     }
 
     @Override
@@ -49,16 +63,18 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void loadDocuments() {
+        loadDocuments("");
+    }
+    private void loadDocuments(String query) {
         databaseExecutor.execute(() -> {
-            List<Document> documents = DocumentDatabase
-                    .getInstance(getApplicationContext())
-                    .documentDao()
-                    .getAll();
-
-            runOnUiThread(() -> showDocuments(documents));
+            List<Document> documents = DocumentDatabase.getInstance(getApplicationContext()).documentDao().search(query);
+            final java.util.ArrayList<Document> visibleDocuments = new java.util.ArrayList<>();
+            for (Document d : documents) {
+                if (selectedCategory.equals("All categories") || selectedCategory.equals(d.category)) visibleDocuments.add(d);
+            }
+            runOnUiThread(() -> showDocuments(visibleDocuments));
         });
     }
-
     private void showDocuments(List<Document> documents) {
         String documentLabel = documents.size() == 1 ? " Document" : " Documents";
         tvDocumentCount.setText(documents.size() + documentLabel);
@@ -140,7 +156,7 @@ public class MainActivity extends AppCompatActivity {
                 Button openFileButton = new Button(this);
                 openFileButton.setText("Open File");
                 openFileButton.setAllCaps(false);
-                openFileButton.setOnClickListener(v -> openFile(document.fileUri));
+                openFileButton.setOnClickListener(v -> openViewer(document.id));
 
                 LinearLayout.LayoutParams openFileParams = new LinearLayout.LayoutParams(
                         0,
@@ -152,6 +168,7 @@ public class MainActivity extends AppCompatActivity {
             }
 
             documentCard.addView(detailsView);
+            documentCard.setOnClickListener(v -> openViewer(document.id));
             documentCard.addView(actionsRow);
 
             LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
@@ -162,6 +179,8 @@ public class MainActivity extends AppCompatActivity {
             documentsContainer.addView(documentCard, cardParams);
         }
     }
+
+    private void openViewer(int id) { Intent view = new Intent(this, DocumentViewerActivity.class); view.putExtra("document_id", id); startActivity(view); }
 
     private void openFile(String fileUri) {
         try {
@@ -212,10 +231,10 @@ public class MainActivity extends AppCompatActivity {
                     databaseExecutor.execute(() -> {
                         DocumentDatabase.getInstance(getApplicationContext())
                                 .documentDao()
-                                .delete(document);
+                                .setTrashed(document.id, true);
 
                         runOnUiThread(() -> {
-                            Toast.makeText(this, "Document deleted", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(this, "Document moved to Trash", Toast.LENGTH_SHORT).show();
                             loadDocuments();
                         });
                     });
@@ -229,3 +248,9 @@ public class MainActivity extends AppCompatActivity {
         super.onDestroy();
     }
 }
+
+
+
+
+
+

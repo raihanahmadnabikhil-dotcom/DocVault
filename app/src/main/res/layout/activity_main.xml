@@ -18,6 +18,20 @@ android:padding="24dp">
     android:textStyle="bold"
     android:textColor="#172B4D"/>
 
+<EditText
+    android:id="@+id/etSearch"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="16dp"
+    android:hint="Search by title"
+    android:singleLine="true" />
+
+<Spinner
+    android:id="@+id/spinnerFilterCategory"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="8dp" />
+
 <TextView
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -112,6 +126,14 @@ android:padding="24dp">
     android:layout_height="wrap_content"
     android:layout_marginTop="32dp"
     android:text="Add Document"
+    android:textAllCaps="false"/>
+
+<Button
+    android:id="@+id/btnTrash"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="8dp"
+    android:text="Trash"
     android:textAllCaps="false"/>
 
 </LinearLayout>

@@ -8,7 +8,7 @@ import androidx.room.RoomDatabase;
 import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
-@Database(entities = {Document.class}, version = 2, exportSchema = false)
+@Database(entities = {Document.class}, version = 3, exportSchema = false)
 public abstract class DocumentDatabase extends RoomDatabase {
 
     private static volatile DocumentDatabase INSTANCE;
@@ -17,6 +17,13 @@ public abstract class DocumentDatabase extends RoomDatabase {
         @Override
         public void migrate(SupportSQLiteDatabase database) {
             database.execSQL("ALTER TABLE documents ADD COLUMN fileUri TEXT");
+        }
+    };
+    private static final Migration MIGRATION_2_3 = new Migration(2, 3) {
+        @Override public void migrate(SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE documents ADD COLUMN fileName TEXT");
+            db.execSQL("ALTER TABLE documents ADD COLUMN fileType TEXT");
+            db.execSQL("ALTER TABLE documents ADD COLUMN isTrashed INTEGER NOT NULL DEFAULT 0");
         }
     };
 
@@ -31,7 +38,7 @@ public abstract class DocumentDatabase extends RoomDatabase {
                                     DocumentDatabase.class,
                                     "docvault_database"
                             )
-                            .addMigrations(MIGRATION_1_2)
+                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                             .build();
                 }
             }
@@ -39,3 +46,4 @@ public abstract class DocumentDatabase extends RoomDatabase {
         return INSTANCE;
     }
 }
+

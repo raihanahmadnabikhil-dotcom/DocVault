@@ -15,6 +15,9 @@ public class Document {
     public String expiryDate;
     public String notes;
     public String fileUri;
+    public String fileName;
+    public String fileType;
+    public boolean isTrashed;
 
     public Document() {
     }
@@ -26,5 +29,8 @@ public class Document {
         this.expiryDate = expiryDate;
         this.notes = notes;
         this.fileUri = fileUri;
+        this.fileName = "";
+        this.fileType = "";
+        this.isTrashed = false;
     }
 }

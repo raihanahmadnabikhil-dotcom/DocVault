@@ -11,6 +11,11 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Spinner;
 import android.widget.TextView;
+import android.graphics.Bitmap;
+import android.os.Environment;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -23,6 +28,7 @@ import java.util.concurrent.Executors;
 public class AddDocumentActivity extends AppCompatActivity {
 
     private static final int REQUEST_PICK_FILE = 100;
+    private static final int REQUEST_CAMERA = 101;
 
     private EditText etDocumentName, etNotes;
     private Spinner spinnerCategory;
@@ -30,6 +36,8 @@ public class AddDocumentActivity extends AppCompatActivity {
     private String issueDate = "";
     private String expiryDate = "";
     private String fileUri = "";
+    private String fileName = "";
+    private String fileType = "";
     private int editingDocumentId = -1;
     private final ExecutorService databaseExecutor = Executors.newSingleThreadExecutor();
 
@@ -49,6 +57,7 @@ public class AddDocumentActivity extends AppCompatActivity {
         Button btnSave = findViewById(R.id.btnSaveDocument);
         Button btnCancel = findViewById(R.id.btnCancel);
         Button btnChooseFile = findViewById(R.id.btnChooseFile);
+        Button btnTakePhoto = findViewById(R.id.btnTakePhoto);
 
         String[] categories = {
                 "Select category",
@@ -71,6 +80,7 @@ public class AddDocumentActivity extends AppCompatActivity {
         tvIssueDate.setOnClickListener(v -> showDatePicker(true));
         tvExpiryDate.setOnClickListener(v -> showDatePicker(false));
         btnChooseFile.setOnClickListener(v -> chooseFile());
+        btnTakePhoto.setOnClickListener(v -> startActivityForResult(new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE), REQUEST_CAMERA));
         btnSave.setOnClickListener(v -> saveDocument());
         btnCancel.setOnClickListener(v -> finish());
 
@@ -110,6 +120,8 @@ public class AddDocumentActivity extends AppCompatActivity {
                 tvExpiryDate.setText(expiryDate.isEmpty() ? "Select expiry date" : expiryDate);
 
                 fileUri = document.fileUri == null ? "" : document.fileUri;
+                fileName = document.fileName == null ? "" : document.fileName;
+                fileType = document.fileType == null ? "" : document.fileType;
                 if (fileUri.isEmpty()) {
                     tvSelectedFile.setText("No file selected");
                 } else {
@@ -122,7 +134,8 @@ public class AddDocumentActivity extends AppCompatActivity {
     private void chooseFile() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("*/*");
+        intent.setType("image/*");
+        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/jpeg", "image/png", "application/pdf"});
         startActivityForResult(intent, REQUEST_PICK_FILE);
     }
 
@@ -145,9 +158,25 @@ public class AddDocumentActivity extends AppCompatActivity {
                 }
             }
 
-            fileUri = uri.toString();
-            tvSelectedFile.setText(getFileNameFromUri(uri));
+            copyPickedFile(uri);
+        } else if (requestCode == REQUEST_CAMERA && resultCode == RESULT_OK && data != null && data.getExtras() != null) {
+            Bitmap bitmap = (Bitmap) data.getExtras().get("data");
+            if (bitmap != null) saveCapturedPhoto(bitmap);
         }
+    }
+
+    private void copyPickedFile(Uri uri) {
+        String name = getFileNameFromUri(uri);
+        String type = getContentResolver().getType(uri);
+        if (type == null || !(type.equals("application/pdf") || type.startsWith("image/"))) { Toast.makeText(this, "Unsupported file type", Toast.LENGTH_SHORT).show(); return; }
+        try (InputStream in = getContentResolver().openInputStream(uri)) {
+            File out = new File(getFilesDir(), System.currentTimeMillis() + "_" + name.replaceAll("[^A-Za-z0-9._-]", "_"));
+            try (FileOutputStream fos = new FileOutputStream(out)) { byte[] b = new byte[8192]; int n; while ((n = in.read(b)) > 0) fos.write(b, 0, n); }
+            fileUri = Uri.fromFile(out).toString(); fileName = name; fileType = type; tvSelectedFile.setText(name + "\n" + type);
+        } catch (Exception e) { Toast.makeText(this, "Could not read file", Toast.LENGTH_SHORT).show(); }
+    }
+    private void saveCapturedPhoto(Bitmap bitmap) {
+        try { File out = new File(getFilesDir(), "photo_" + System.currentTimeMillis() + ".jpg"); try (FileOutputStream fos = new FileOutputStream(out)) { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, fos); } fileUri = Uri.fromFile(out).toString(); fileName = out.getName(); fileType = "image/jpeg"; tvSelectedFile.setText(fileName + "\nCamera photo"); } catch (Exception e) { Toast.makeText(this, "Could not save photo", Toast.LENGTH_SHORT).show(); }
     }
 
     private String getFileNameFromUri(Uri uri) {
@@ -241,6 +270,8 @@ public class AddDocumentActivity extends AppCompatActivity {
                 notes,
                 fileUri
         );
+        document.fileName = fileName;
+        document.fileType = fileType;
         boolean isEditing = editingDocumentId != -1;
         if (isEditing) {
             document.id = editingDocumentId;
