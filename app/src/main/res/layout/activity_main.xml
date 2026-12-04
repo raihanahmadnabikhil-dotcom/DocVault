@@ -59,6 +59,9 @@ android:padding="24dp">
     android:textSize="18sp"
     android:textColor="#D97706"/>
 
+<TextView android:id="@+id/tvExpiredCount" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="0 Expired" android:textSize="18sp" android:textColor="#B42318" />
+<TextView android:id="@+id/tvCategoryCount" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="0 Categories" android:textSize="18sp" android:textColor="#147D92" />
+
 <TextView
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -135,6 +138,8 @@ android:padding="24dp">
     android:layout_marginTop="8dp"
     android:text="Trash"
     android:textAllCaps="false"/>
+
+<Button android:id="@+id/btnSettings" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Settings" android:textAllCaps="false" />
 
 </LinearLayout>
     </ScrollView>

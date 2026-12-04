@@ -22,12 +22,16 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import androidx.work.ExistingPeriodicWorkPolicy;
+import androidx.work.PeriodicWorkRequest;
+import androidx.work.WorkManager;
+import java.util.concurrent.TimeUnit;
 import android.text.Editable;
 import android.text.TextWatcher;
 
 public class MainActivity extends AppCompatActivity {
 
-    private TextView tvDocumentCount, tvExpiringCount;
+    private TextView tvDocumentCount, tvExpiringCount, tvExpiredCount, tvCategoryCount;
     private LinearLayout documentsContainer;
     private String selectedCategory = "All categories";
     private final ExecutorService databaseExecutor = Executors.newSingleThreadExecutor();
@@ -35,10 +39,15 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (SecurityManager.isLockEnabled(this) && !isSessionValid()) { startActivity(new Intent(this, AppLockActivity.class)); finish(); return; }
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
         setContentView(R.layout.activity_main);
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork("docvault_expiry_check", ExistingPeriodicWorkPolicy.KEEP, new PeriodicWorkRequest.Builder(ExpiryReminderWorker.class, 1, TimeUnit.DAYS).build());
 
         tvDocumentCount = findViewById(R.id.tvDocumentCount);
         tvExpiringCount = findViewById(R.id.tvExpiringCount);
+        tvExpiredCount = findViewById(R.id.tvExpiredCount);
+        tvCategoryCount = findViewById(R.id.tvCategoryCount);
         documentsContainer = findViewById(R.id.documentsContainer);
         EditText search = findViewById(R.id.etSearch);
         Spinner filter = findViewById(R.id.spinnerFilterCategory);
@@ -54,12 +63,20 @@ public class MainActivity extends AppCompatActivity {
             startActivity(intent);
         });
         btnTrash.setOnClickListener(v -> startActivity(new Intent(this, TrashActivity.class)));
+        findViewById(R.id.btnSettings).setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 42);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        if (SecurityManager.isLockEnabled(this) && !isSessionValid()) { startActivity(new Intent(this, AppLockActivity.class)); finish(); return; }
         loadDocuments();
+    }
+
+    private boolean isSessionValid() {
+        long unlockedAt = getSharedPreferences("docvault_session", MODE_PRIVATE).getLong("unlocked_at", 0L);
+        return unlockedAt > 0 && System.currentTimeMillis() - unlockedAt < SecurityManager.lockDelayMs(this);
     }
 
     private void loadDocuments() {
@@ -79,6 +96,9 @@ public class MainActivity extends AppCompatActivity {
         String documentLabel = documents.size() == 1 ? " Document" : " Documents";
         tvDocumentCount.setText(documents.size() + documentLabel);
         tvExpiringCount.setText(countExpiringSoon(documents) + " Expiring Soon");
+        int expired = 0; java.util.HashSet<String> categories = new java.util.HashSet<>();
+        for (Document d : documents) { if (ExpiryCalculator.status(d.expiryDate) == ExpiryCalculator.Status.EXPIRED) expired++; if (d.category != null && !d.category.trim().isEmpty()) categories.add(d.category); }
+        tvExpiredCount.setText(expired + " Expired"); tvCategoryCount.setText(categories.size() + " Categories");
         documentsContainer.removeAllViews();
 
         if (documents.isEmpty()) {
